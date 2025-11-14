@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌙 Sailor Moon Volume Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 90%;
+            position: relative;
+        }
+
+        h1 {
+            color: #ff69b4;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .subtitle {
+            color: #9b59b6;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+        }
+
+        .character-container {
+            margin: 30px 0;
+            position: relative;
+        }
+
+        .character {
+            font-size: 150px;
+            animation: float 3s ease-in-out infinite;
+            display: inline-block;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-10px) rotate(-5deg); }
+            75% { transform: translateX(10px) rotate(5deg); }
+        }
+
+        .character.loud {
+            animation: shake 0.5s ease-in-out infinite;
+        }
+
+        .status-text {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin: 20px 0;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .status-text.quiet {
+            color: #3498db;
+        }
+
+        .status-text.normal {
+            color: #2ecc71;
+        }
+
+        .status-text.loud {
+            color: #e74c3c;
+            animation: pulse 0.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .volume-bar-container {
+            background: #ecf0f1;
+            border-radius: 20px;
+            height: 40px;
+            margin: 20px 0;
+            overflow: hidden;
+            position: relative;
+            border: 3px solid #bdc3c7;
+        }
+
+        .volume-bar {
+            height: 100%;
+            transition: width 0.1s ease, background 0.3s ease;
+            border-radius: 20px;
+        }
+
+        .volume-bar.quiet {
+            background: linear-gradient(90deg, #3498db, #5dade2);
+        }
+
+        .volume-bar.normal {
+            background: linear-gradient(90deg, #2ecc71, #58d68d);
+        }
+
+        .volume-bar.loud {
+            background: linear-gradient(90deg, #e74c3c, #ec7063);
+        }
+
+        .start-button {
+            background: linear-gradient(135deg, #ff69b4, #ff1493);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 20, 147, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+        }
+
+        .start-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(255, 20, 147, 0.6);
+        }
+
+        .start-button:active {
+            transform: translateY(0);
+        }
+
+        .start-button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            font-size: 20px;
+            animation: twinkle 2s ease-in-out infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .warning-text {
+            color: #e74c3c;
+            font-size: 1.1em;
+            margin-top: 15px;
+            font-weight: bold;
+            min-height: 30px;
+        }
+
+        .info-text {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="stars" id="stars"></div>
+        
+        <h1>🌙 Sailor Moon 🌙</h1>
+        <div class="subtitle">Volume Monitor</div>
+        
+        <div class="character-container">
+            <div class="character" id="character">🌙</div>
+        </div>
+        
+        <div class="status-text" id="statusText">Click start to begin!</div>
+        
+        <div class="volume-bar-container">
+            <div class="volume-bar" id="volumeBar" style="width: 0%"></div>
+        </div>
+        
+        <button class="start-button" id="startButton">Start Monitoring</button>
+        
+        <div class="warning-text" id="warningText"></div>
+        <div class="info-text">Threshold: Quiet (0-30%) | Normal (30-70%) | Too Loud (70%+)</div>
+    </div>
+
+    <script>
+        let audioContext;
+        let analyser;
+        let microphone;
+        let dataArray;
+        let isMonitoring = false;
+
+        const startButton = document.getElementById('startButton');
+        const statusText = document.getElementById('statusText');
+        const volumeBar = document.getElementById('volumeBar');
+        const character = document.getElementById('character');
+        const warningText = document.getElementById('warningText');
+        const starsContainer = document.getElementById('stars');
+
+        // Create twinkling stars
+        function createStars() {
+            const starEmojis = ['⭐', '✨', '🌟', '💫'];
+            for (let i = 0; i < 15; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.textContent = starEmojis[Math.floor(Math.random() * starEmojis.length)];
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 2 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        createStars();
+
+        startButton.addEventListener('click', async () => {
+            if (!isMonitoring) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    analyser = audioContext.createAnalyser();
+                    microphone = audioContext.createMediaStreamSource(stream);
+                    
+                    analyser.fftSize = 256;
+                    const bufferLength = analyser.frequencyBinCount;
+                    dataArray = new Uint8Array(bufferLength);
+                    
+                    microphone.connect(analyser);
+                    
+                    isMonitoring = true;
+                    startButton.textContent = 'Stop Monitoring';
+                    startButton.style.background = 'linear-gradient(135deg, #95a5a6, #7f8c8d)';
+                    
+                    monitorVolume();
+                } catch (error) {
+                    statusText.textContent = '❌ Microphone access denied!';
+                    statusText.className = 'status-text loud';
+                    console.error('Error accessing microphone:', error);
+                }
+            } else {
+                stopMonitoring();
+            }
+        });
+
+        function stopMonitoring() {
+            isMonitoring = false;
+            if (audioContext) {
+                audioContext.close();
+            }
+            startButton.textContent = 'Start Monitoring';
+            startButton.style.background = 'linear-gradient(135deg, #ff69b4, #ff1493)';
+            statusText.textContent = 'Monitoring stopped';
+            statusText.className = 'status-text';
+            volumeBar.style.width = '0%';
+            character.className = 'character';
+            warningText.textContent = '';
+        }
+
+        function monitorVolume() {
+            if (!isMonitoring) return;
+
+            analyser.getByteFrequencyData(dataArray);
+            
+            // Calculate average volume
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                sum += dataArray[i];
+            }
+            const average = sum / dataArray.length;
+            const volumePercent = (average / 255) * 100;
+
+            // Update volume bar
+            volumeBar.style.width = volumePercent + '%';
+
+            // Determine status
+            let status = '';
+            let characterEmoji = '🌙';
+            let warning = '';
+
+            if (volumePercent < 30) {
+                status = 'Nice and quiet! 💙';
+                volumeBar.className = 'volume-bar quiet';
+                statusText.className = 'status-text quiet';
+                character.className = 'character';
+                characterEmoji = '🌙';
+            } else if (volumePercent < 70) {
+                status = 'Perfect volume! ✨';
+                volumeBar.className = 'volume-bar normal';
+                statusText.className = 'status-text normal';
+                character.className = 'character';
+                characterEmoji = '🌸';
+            } else {
+                status = '🚨 TOO LOUD! 🚨';
+                volumeBar.className = 'volume-bar loud';
+                statusText.className = 'status-text loud';
+                character.className = 'character loud';
+                characterEmoji = '😱';
+                warning = 'In the name of the moon, quiet down!';
+            }
+
+            statusText.textContent = status;
+            character.textContent = characterEmoji;
+            warningText.textContent = warning;
+
+            requestAnimationFrame(monitorVolume);
+        }
+    </script>
+</body>
+</html>
