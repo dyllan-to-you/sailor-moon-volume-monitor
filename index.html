@@ -189,6 +189,13 @@
             font-size: 0.9em;
             margin-top: 20px;
         }
+
+        .decibel-display {
+            color: #34495e;
+            font-size: 1.3em;
+            font-weight: bold;
+            margin: 15px 0;
+        }
     </style>
 </head>
 <body>
@@ -202,13 +209,15 @@
             <div class="character" id="character">🌙</div>
         </div>
         
-        <div class="status-text" id="statusText">Click start to begin!</div>
+        <div class="status-text" id="statusText">Starting monitoring...</div>
+        
+        <div class="decibel-display" id="decibelDisplay">-- dB</div>
         
         <div class="volume-bar-container">
             <div class="volume-bar" id="volumeBar" style="width: 0%"></div>
         </div>
         
-        <button class="start-button" id="startButton">Start Monitoring</button>
+        <button class="start-button" id="startButton">Grant Microphone Access</button>
         
         <div class="warning-text" id="warningText"></div>
         <div class="info-text">Threshold: Quiet (0-30%) | Normal (30-70%) | Too Loud (70%+)</div>
@@ -227,6 +236,7 @@
         const character = document.getElementById('character');
         const warningText = document.getElementById('warningText');
         const starsContainer = document.getElementById('stars');
+        const decibelDisplay = document.getElementById('decibelDisplay');
 
         // Create twinkling stars
         function createStars() {
@@ -244,31 +254,42 @@
 
         createStars();
 
+        // Function to start monitoring
+        async function startMonitoring() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                microphone = audioContext.createMediaStreamSource(stream);
+                
+                analyser.fftSize = 256;
+                const bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+                
+                microphone.connect(analyser);
+                
+                isMonitoring = true;
+                startButton.textContent = 'Stop Monitoring';
+                startButton.style.background = 'linear-gradient(135deg, #95a5a6, #7f8c8d)';
+                
+                monitorVolume();
+            } catch (error) {
+                statusText.textContent = '❌ Microphone access denied!';
+                statusText.className = 'status-text loud';
+                warningText.textContent = 'Click the button to grant microphone access';
+                console.error('Error accessing microphone:', error);
+            }
+        }
+
+        // Automatically start monitoring on page load
+        window.addEventListener('load', () => {
+            startMonitoring();
+        });
+
         startButton.addEventListener('click', async () => {
             if (!isMonitoring) {
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    
-                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                    analyser = audioContext.createAnalyser();
-                    microphone = audioContext.createMediaStreamSource(stream);
-                    
-                    analyser.fftSize = 256;
-                    const bufferLength = analyser.frequencyBinCount;
-                    dataArray = new Uint8Array(bufferLength);
-                    
-                    microphone.connect(analyser);
-                    
-                    isMonitoring = true;
-                    startButton.textContent = 'Stop Monitoring';
-                    startButton.style.background = 'linear-gradient(135deg, #95a5a6, #7f8c8d)';
-                    
-                    monitorVolume();
-                } catch (error) {
-                    statusText.textContent = '❌ Microphone access denied!';
-                    statusText.className = 'status-text loud';
-                    console.error('Error accessing microphone:', error);
-                }
+                startMonitoring();
             } else {
                 stopMonitoring();
             }
@@ -286,6 +307,7 @@
             volumeBar.style.width = '0%';
             character.className = 'character';
             warningText.textContent = '';
+            decibelDisplay.textContent = '-- dB';
         }
 
         function monitorVolume() {
@@ -301,8 +323,14 @@
             const average = sum / dataArray.length;
             const volumePercent = (average / 255) * 100;
 
-            // Update volume bar
+            // Calculate decibels (using standard dB SPL formula)
+            // Convert 0-255 range to decibels (approximate range: -60 dB to 0 dB)
+            const decibels = average > 0 ? 20 * Math.log10(average / 255) : -60;
+            const decibelValue = Math.max(-60, Math.min(0, decibels)).toFixed(1);
+            
+            // Update displays
             volumeBar.style.width = volumePercent + '%';
+            decibelDisplay.textContent = decibelValue + ' dB';
 
             // Determine status
             let status = '';
